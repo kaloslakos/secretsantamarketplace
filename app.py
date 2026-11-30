@@ -1,7 +1,9 @@
 """Gift-exchange board: posts classmates' trade offers to a Viber Channel."""
 import hmac
+import json
 import os
 import re
+from pathlib import Path
 
 import requests
 from flask import Flask, flash, redirect, render_template, request, url_for
@@ -13,6 +15,12 @@ VIBER_FROM_ID = os.environ.get("VIBER_FROM_ID", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 MAX_LEN = {"classmate": 60, "has": 200, "wants": 300}
+
+# Q&A: questions become GitHub issues; answers are committed to qa.json.
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "kaloslakos/secretsantamarketplace")
+QA_FILE = Path(__file__).with_name("qa.json")
+MAX_QUESTION = 300
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
@@ -58,9 +66,58 @@ def post_to_channel(text):
     return True, None
 
 
+def load_qa():
+    try:
+        return json.loads(QA_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def file_question(question):
+    """Store a question as a GitHub issue labelled 'question'. Returns (ok, error_message)."""
+    if not GITHUB_TOKEN:
+        return False, "Server is missing GITHUB_TOKEN."
+    try:
+        resp = requests.post(
+            f"https://api.github.com/repos/{GITHUB_REPO}/issues",
+            headers={"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"},
+            json={"title": question[:80], "body": question, "labels": ["question"]},
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        return False, f"Could not reach GitHub: {exc}"
+    if resp.status_code != 201:
+        return False, f"GitHub error {resp.status_code}"
+    return True, None
+
+
 @app.get("/")
 def index():
-    return render_template("index.html", needs_password=bool(ADMIN_PASSWORD), max_len=MAX_LEN)
+    return render_template(
+        "index.html",
+        needs_password=bool(ADMIN_PASSWORD),
+        max_len=MAX_LEN,
+        max_question=MAX_QUESTION,
+        qa=list(reversed(load_qa())),
+    )
+
+
+@app.post("/ask")
+def ask():
+    if request.form.get("website"):  # honeypot
+        return redirect(url_for("index", _anchor="qa"))
+    question = re.sub(r"\s+", " ", request.form.get("question", "")).strip()[:MAX_QUESTION]
+    if len(question) < 5:
+        flash("Γράψε μια ερώτηση · Please write a question", "qa error")
+        return redirect(url_for("index", _anchor="qa"))
+    ok, error = file_question(question)
+    if ok:
+        flash("Ευχαριστούμε! Η απάντηση θα εμφανιστεί εδώ σε λίγα λεπτά · "
+              "Thanks! The answer will appear here in a few minutes.", "qa success")
+    else:
+        app.logger.error("Question filing failed: %s", error)
+        flash(f"Αποτυχία · Failed: {error}", "qa error")
+    return redirect(url_for("index", _anchor="qa"))
 
 
 @app.post("/submit")

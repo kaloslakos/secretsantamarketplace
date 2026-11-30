@@ -47,6 +47,15 @@
     .flash.success { background: var(--ok-bg); color: var(--ok); }
     .flash.error { background: var(--err-bg); color: var(--err); }
     .hp { position: absolute; left: -9999px; }
+    #qa { margin-top: 36px; }
+    h2 { font-size: 1.25rem; margin: 0 0 4px; }
+    .qa-item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-top: 10px;
+    }
+    .qa-item summary { font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+    .qa-item p { margin: 8px 0 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+    .empty { margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -54,7 +63,8 @@
   <h1>🎁 Ανταλλαγή Δώρων</h1>
   <p class="sub">Gift Exchange — post your trade offer to the class Viber channel.</p>
 
-  {% for category, message in get_flashed_messages(with_categories=true) %}
+  {% set flashes = get_flashed_messages(with_categories=true) %}
+  {% for category, message in flashes if not category.startswith('qa') %}
     <div class="flash {{ category }}" role="status">{{ message }}</div>
   {% endfor %}
 
@@ -76,6 +86,32 @@
     <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
     <button type="submit">Δημοσίευση · Post</button>
   </form>
+
+  <section id="qa">
+    <h2>❓ Ερωτήσεις & Απαντήσεις</h2>
+    <p class="sub">Q&A — ask anything about the exchange. Answers appear here within a few minutes.</p>
+
+    {% for category, message in flashes if category.startswith('qa') %}
+      <div class="flash {{ category[3:] }}" role="status">{{ message }}</div>
+    {% endfor %}
+
+    <form method="post" action="{{ url_for('ask') }}" onsubmit="this.querySelector('button').disabled = true">
+      <label>Η ερώτησή σου <small>Your question</small>
+        <textarea name="question" required minlength="5" maxlength="{{ max_question }}"></textarea>
+      </label>
+      <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      <button type="submit">Ρώτα · Ask</button>
+    </form>
+
+    {% for item in qa %}
+      <details class="qa-item">
+        <summary>{{ item.q }}</summary>
+        <p>{{ item.a }}</p>
+      </details>
+    {% else %}
+      <p class="sub empty">Καμία ερώτηση ακόμα · No questions yet.</p>
+    {% endfor %}
+  </section>
 </main>
 </body>
 </html>
