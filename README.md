@@ -1,11 +1,14 @@
 # 🎁 Gift Exchange → Viber Channel
 
-A small Flask app. Classmates fill in a form, and the app posts a formatted Greek/English trade offer to your Viber Channel through the **Channels Post API** (`https://chatapi.viber.com/pa/post`).
+A small Flask app. Classmates chat with a bot-style page (name → name they have → names they accept), check a preview, and the app posts a formatted Greek/English trade offer to your Viber Channel through the **Channels Post API** (`https://chatapi.viber.com/pa/post`).
+
+> Why not a real Viber bot people can DM? Since Feb 2024, new Viber bots need an application to Rakuten Viber and cost €100/month. A Channel can post but can't receive DMs, so the chat-style page stands in for the bot.
 
 | Route | Purpose |
 |---|---|
-| `/` | Mobile-friendly form |
-| `/submit` | Sends the post to Viber |
+| `/` | Chat-style, mobile-friendly page |
+| `/preview` | Returns the formatted post (JSON) |
+| `/submit` | Sends the post to Viber (JSON). Limits each visitor to one post per 30 s and blocks identical posts for 10 min. |
 | `/webhook` | Always returns `200 OK` (needed by `set_webhook`) |
 | `/healthz` | Health check |
 
@@ -88,6 +91,12 @@ python app.py               →  http://localhost:5000
 7. Click **Reload**. Your site is `https://YOURNAME.pythonanywhere.com`.
 8. Register the webhook as in Render step 5, using `https://YOURNAME.pythonanywhere.com/webhook`.
 9. Free apps must be re-enabled every 3 months with the button on the Web tab.
+
+## Pin it in your Viber Channel
+
+1. Post your app link in the Channel, for example: `🎁 Θέλεις να ανταλλάξεις; Πάτα εδώ · Want to trade? Tap here: https://YOUR-APP.onrender.com`
+2. Long-press the message → **Pin**.
+3. Classmates tap the pinned link. It opens inside Viber's built-in browser, and they chat with the gift-exchange "bot" there. The page remembers each classmate's name for next time.
 
 ## Troubleshooting
 
