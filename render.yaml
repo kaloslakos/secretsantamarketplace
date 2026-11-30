@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: gift-exchange
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: VIBER_AUTH_TOKEN
+        sync: false
+      - key: VIBER_FROM_ID
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
